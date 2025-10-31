@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Rainfall Forecasting (ARIMA)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #eef3f7;
+            color: #333;
+        }
+        h2 { margin-top: 30px; }
+        #chartContainer {
+            width: 80%;
+            margin: 30px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        #fileForm {
+            margin-top: 20px;
+        }
+        #rainfallValue {
+            font-size: 18px;
+            color: #0044cc;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h2>🌧️ Rainfall Forecasting Using ARIMA (Time Series)</h2>
+
+    <form id="fileForm" enctype="multipart/form-data">
+        <input type="file" name="file" required>
+        <button type="submit">Predict</button>
+    </form>
+
+    <div id="chartContainer">
+        <canvas id="rainChart"></canvas>
+        <div id="rainfallValue"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById("fileForm");
+        const ctx = document.getElementById("rainChart").getContext("2d");
+        let chart;
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(form);
+            const response = await fetch("/predict", { method: "POST", body: formData });
+            const data = await response.json();
+
+            const labels = data.months;
+            const values = data.values;
+
+            if (chart) chart.destroy();  // reset previous chart
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Predicted Rainfall (mm)',
+                        data: values,
+                        borderColor: '#007bff',
+                        backgroundColor: 'rgba(0,123,255,0.2)',
+                        tension: 0.3,
+                        fill: true,
+                        pointRadius: 6,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    document.getElementById('rainfallValue').innerText =
+                                        `📅 ${context.label} → ${context.parsed.y} mm`;
+                                    return `${context.parsed.y} mm`;
+                                }
+                            }
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Monthly Rainfall Forecast (Next 12 Months)',
+                            font: { size: 18 }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
